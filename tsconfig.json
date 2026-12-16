@@ -13,6 +13,7 @@
     "lib": ["es5", "es6"],
     "declaration": true,
     "outDir": "dist",
+    "skipLibCheck": true,       // glob/minimatch typings use #private, which errors under ES5
   },
   "include": ["src/*.ts", "src/*.tsx"],
   "exclude": ["node_modules", "dist", "tests"],

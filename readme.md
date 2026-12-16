@@ -190,6 +190,11 @@ Package-preview does have one special virtue: it uses `pnpm` to isolate the pack
 Version history
 ---------------
 
+### v1.1.5 ###
+
+- Declare `minimatch` as a dependency (it was used but only worked when another package installed it)
+- Upgrade `glob` (7 → 15), `minimatch` (→ 11), `underscore` and `minimist` to fix security advisories. Requires Node.js 20 or later.
+
 ### v1.1.4 ###
 
 - Now works with scoped packages (#2)

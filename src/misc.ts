@@ -29,7 +29,7 @@ export function run(command: string, args: string[], options?: SpawnSyncOptions)
   // On Windows, {shell: true} is required for running batch files 
   // (shell scripts) and many Node.js tools are actually batch files.
   options = options || {cwd: '.', stdio: 'inherit', shell: true};
-  var result = spawnSync(command, args, options);
+  var result = spawnSync(command, args, options) as SpawnSyncReturns<Buffer>;
   return result; // Note: result.stdout==null when {stdio:'inherit'}
 }
 

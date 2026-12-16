@@ -5,7 +5,7 @@ import * as path from 'path';
 import * as process from 'process';
 import * as glob from 'glob';
 import * as _ from 'underscore';
-import globmatch from 'minimatch';
+import { minimatch as globmatch } from 'minimatch';
 import {isPrimitive, run, runAndThrowOnFail, flatten} from './misc';
 import { SpawnSyncReturns, execSync } from 'child_process';
 
@@ -137,7 +137,7 @@ export function testPack(opts: Options): SpawnSyncReturns<Buffer>
         console.log(`========== testpack: deleting ${testFolder}`);
         try {
           fsextra.removeSync(testFolder);
-        } catch(e) {
+        } catch (e: any) {
           console.log(`========== ERROR: ${e.message}`);
         }
       }
@@ -146,7 +146,7 @@ export function testPack(opts: Options): SpawnSyncReturns<Buffer>
           console.log(`============ testpack: deleting ${tgzName}`);
         try {
           fs.unlinkSync(tgzName);
-        } catch(e) {
+        } catch (e: any) {
           console.log(`========== ERROR deleting ${tgzName}: ${e.message}`);
         }
       }
@@ -181,7 +181,7 @@ export function refineOptions(args: any): Options {
     try {
       for (var spec of asArray(args[k]))
         editSpecToObject(spec);
-    } catch (e) {
+    } catch (e: any) {
       throw new Error(`Error in 'packagejson' option: ${e.message}`);
     }
   }
@@ -296,7 +296,7 @@ export function readPackageJson(filename?: string): PackageJson {
   try {
     var packageText = fs.readFileSync(filename, 'utf8');
     return JSON.parse(packageText) as PackageJson;
-  } catch(e) {
+  } catch (e: any) {
     throw new Error(`Error reading ${filename}: ${e.message}`);
   }
 }
@@ -380,8 +380,10 @@ export function getTestFiles(opts: Options, fromFolder?: string): string[] {
   // inside braces. So we must omit the braces if test-files has length 1.
   var patterns = opts["test-files"];
   var includes = patterns.length === 1 ? patterns[0] : "{" + patterns.join(',') + "}";
-  var ignore = [path.join(opts["test-folder"]!, '**')].concat(opts.nontest || []);
-  return glob.sync(includes, {cwd: fromFolder, ignore, nodir: true});
+  // glob treats backslash as an escape character, so use forward slashes
+  var ignore = [path.join(opts["test-folder"]!, '**').replace(/\\/g, '/')].concat(opts.nontest || []);
+  // posix: return forward slashes on Windows too, as glob 7 did
+  return glob.sync(includes, {cwd: fromFolder, ignore, nodir: true, posix: true});
 }
 export function copyFileTree(files: string[], fromFolder: string, toFolder: string)
 {
