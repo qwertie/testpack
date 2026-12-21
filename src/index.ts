@@ -19,7 +19,8 @@ if (args.help) {
     
   <Test patterns> are glob patterns used to recognize source files that are
   test-related and so should be copied to the new project. The default test
-  patterns are \`test* *test.* *tests.* *test*/** tsconfig.json\`. 
+  patterns are \`test* *test.* *tests.* *test*/** tsconfig.json
+  vitest.config.* vitest.*.config.* jest.config.*\`.
   Note: the glob package is used to match test patterns. It requires slash 
   (/) as the path separator even on Windows; backslashes escape "special" 
   characters such as braces.
@@ -49,7 +50,7 @@ if (args.help) {
   -o, --test-folder=path
         Path to test folder. Created if necessary.
   -r, --replace-import !pat1!pat2!
-        Searches js/mjs/ts/tsx test files for require/import filenames using 
+        Searches JS/TS test files for require/import/export filenames using
         regex pattern 1, replacing it with pattern 2. Instead of \`!\`s you are
         allowed to use any punctuation mark that doesn't appear in the 
         patterns. Pattern 2 can use $1 through $9 to re-emit captured 
@@ -93,6 +94,40 @@ if (args.help) {
         Ignores the specified files (glob pattern) when searching for tests.
   -v, --verbose
         Emits more text describing what testpack is doing.
+  --workspaces, --workspaces=name1,name2
+        Tests packages of an npm workspaces monorepo (run testpack in its
+        root folder). \`--workspaces\` alone chooses all non-private
+        workspaces listed by "workspaces" in package.json. testpack runs
+        \`npm pack -w name\` for each one, derives the test package.json
+        from the root package.json, adds "overrides" that map each packed
+        package to its .tgz file (so that packages depending on each other
+        get the packed versions, even unpublished ones) and installs all
+        the .tgz files together. Test files are found from the root folder.
+        In replace-import, $P is the name of the workspace that contains
+        the importing file.
+  --map-source=src:dist/esm
+        Maps source folders (relative to the package root, or to each
+        workspace root) to folders in the published package; separate
+        pairs with commas. A relative import that lands inside a mapped
+        source folder of a packed package becomes a relative path to the
+        published file, e.g. \`./foo.js\` in src/foo.test.ts becomes
+        \`../node_modules/pkg/dist/esm/foo.js\`. This bypasses the
+        "exports" map of package.json (but fails if "files" omits the
+        file). Extensions .ts .tsx .mts .cts become .js .js .mjs .cjs.
+        This option takes precedence over --replace-import.
+  --variants={name1:{...},name2:{...}}
+        Installs once, then runs the tests once per variant. A variant is
+        an object of options merged over the other options: test-files,
+        nontest, replace-import, replace-test-imports, regex, map-source,
+        test-script, verbose. For each variant, testpack replaces the
+        previous variant's test files with fresh copies, transforms their
+        imports and runs the test script with the environment variable
+        TESTPACK_VARIANT set to the variant's name. It shows each
+        variant's result and duration, and fails if any variant fails.
+        Example in package.json, to test ESM and CommonJS builds:
+          "variants": { "esm": { "map-source": { "src": "dist/esm" } },
+            "cjs": { "map-source": { "src": "dist/cjs" },
+                     "test-files": ["src/core.test.ts"] } }
   `);
 } else if (args['show-json']) {
   delete args['show-json'];

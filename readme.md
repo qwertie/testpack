@@ -9,7 +9,9 @@ custom package.json file, and running a copy of your unit tests against it.
 
 `<Test patterns>` are glob patterns used to recognize source files that are
 test-related and so should be copied to the new project. The default test
-patterns are `test* *test.* *tests.* *test*/** tsconfig.json`.
+patterns are `test* *test.* *tests.* *test*/** tsconfig.json
+vitest.config.* vitest.*.config.* jest.config.*` (the last three were added
+in v1.2.0).
 Note: the [`glob` package](https://www.npmjs.com/package/glob) is used to 
 match test patterns. It requires slash (/) as the path separator even on
 Windows; backslashes escape "special" characters such as braces.
@@ -39,6 +41,8 @@ Here's what it does:
    in package.json to specify the default module, and then you can write
    `require(".")` to import it, which will become `require("mypkg")`
    in the test folder.
+   With `--map-source`, relative imports of your source folder are
+   changed to paths of the published files instead (see below).
 8. It runs `npm run test` (or another script according to `--test-script`)
 
 Options
@@ -71,7 +75,7 @@ All command-line options are optional.
 -o, --test-folder=path
       Path to test folder. Created if necessary.
 -r, --replace-import !pat1!pat2!
-      Searches js/mjs/ts/tsx test files for require/import filenames using 
+      Searches JS/TS test files for require/import/export filenames using
       regex pattern 1, replacing it with pattern 2. Instead of `!`s you are
       allowed to use any punctuation mark that doesn't appear in the 
       patterns. Pattern 2 can use $1 through $9 to re-emit captured 
@@ -115,6 +119,40 @@ All command-line options are optional.
       Ignores the specified files (glob pattern) when searching for tests.
 -v, --verbose
       Emits more text describing what testpack is doing.
+--workspaces, --workspaces=name1,name2
+      Tests packages of an npm workspaces monorepo (run testpack in its
+      root folder). `--workspaces` alone chooses all non-private
+      workspaces listed by "workspaces" in package.json. testpack runs
+      `npm pack -w name` for each one, derives the test package.json
+      from the root package.json, adds "overrides" that map each packed
+      package to its .tgz file (so that packages depending on each other
+      get the packed versions, even unpublished ones) and installs all
+      the .tgz files together. Test files are found from the root folder.
+      In replace-import, $P is the name of the workspace that contains
+      the importing file.
+--map-source=src:dist/esm
+      Maps source folders (relative to the package root, or to each
+      workspace root) to folders in the published package; separate
+      pairs with commas. A relative import that lands inside a mapped
+      source folder of a packed package becomes a relative path to the
+      published file, e.g. `./foo.js` in src/foo.test.ts becomes
+      `../node_modules/pkg/dist/esm/foo.js`. This bypasses the
+      "exports" map of package.json (but fails if "files" omits the
+      file). Extensions .ts .tsx .mts .cts become .js .js .mjs .cjs.
+      This option takes precedence over --replace-import.
+--variants={name1:{...},name2:{...}}
+      Installs once, then runs the tests once per variant. A variant is
+      an object of options merged over the other options: test-files,
+      nontest, replace-import, replace-test-imports, regex, map-source,
+      test-script, verbose. For each variant, testpack replaces the
+      previous variant's test files with fresh copies, transforms their
+      imports and runs the test script with the environment variable
+      TESTPACK_VARIANT set to the variant's name. It shows each
+      variant's result and duration, and fails if any variant fails.
+      Example in package.json, to test ESM and CommonJS builds:
+        "variants": { "esm": { "map-source": { "src": "dist/esm" } },
+          "cjs": { "map-source": { "src": "dist/cjs" },
+                   "test-files": ["src/core.test.ts"] } }
 ~~~
 
 **Caution:** your shell may transform special characters before they reach 
@@ -189,6 +227,19 @@ Package-preview does have one special virtue: it uses `pnpm` to isolate the pack
 
 Version history
 ---------------
+
+### v1.2.0 (unreleased) ###
+
+- Added `--workspaces` to test the packages of an npm workspaces monorepo together
+- Added `--map-source` to map imports of source folders to the published files (e.g. `src` to `dist/esm`)
+- Added `--variants` to run the tests several times with different options, e.g. against ESM and CommonJS builds
+- `vitest` and `@vitest/*` were added to the dependencies that are kept, and `vitest.config.*`,
+  `vitest.*.config.*` and `jest.config.*` were added to the default test patterns
+- Imports are also found in `import("...")`, `import "..."` and `export * from "..."`, and in .cjs/.mts/.cts files
+- Relative imports of copied test files (e.g. `../test-utils/helper`) are left unchanged
+- `$P` is now the full name of a scoped package (`@scope/pkg`, not `scope-pkg`)
+- `test-files` in the `"testpack"` section of package.json is no longer ignored
+- `node_modules` folders are skipped when searching for test files
 
 ### v1.1.5 ###
 
