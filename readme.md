@@ -228,7 +228,7 @@ Package-preview does have one special virtue: it uses `pnpm` to isolate the pack
 Version history
 ---------------
 
-### v1.2.0 (unreleased) ###
+### v1.2.0 ###
 
 - Added `--workspaces` to test the packages of an npm workspaces monorepo together
 - Added `--map-source` to map imports of source folders to the published files (e.g. `src` to `dist/esm`)
