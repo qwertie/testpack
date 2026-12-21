@@ -1,6 +1,6 @@
 {
   "name": "testpack-cli",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Verifies that your package will work after it is published by running your unit tests in a special test folder.",
   "main": "dist/testpack.js",
   "scripts": {

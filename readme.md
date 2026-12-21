@@ -232,7 +232,7 @@ Package-preview does have one special virtue: it uses `pnpm` to isolate the pack
 Version history
 ---------------
 
-### v1.2.1 (unreleased) ###
+### v1.2.1 ###
 
 - Bug fix: when the test folder had a package-lock.json (with `--dirty`), testpack ran `npm install`
   after a successful `npm ci` and skipped it when `npm ci` failed; now it runs `npm install` only
