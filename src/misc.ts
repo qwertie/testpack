@@ -26,9 +26,9 @@ export function isPrimitive(x:any) {
  */
 export function run(command: string, args: string[], options?: SpawnSyncOptions): SpawnSyncReturns<Buffer>
 {
-  // On Windows, {shell: true} is required for running batch files 
+  // On Windows, {shell: true} is required for running batch files
   // (shell scripts) and many Node.js tools are actually batch files.
-  options = options || {cwd: '.', stdio: 'inherit', shell: true};
+  options = Object.assign({cwd: '.', stdio: 'inherit', shell: true}, options);
   var result = spawnSync(command, args, options) as SpawnSyncReturns<Buffer>;
   return result; // Note: result.stdout==null when {stdio:'inherit'}
 }
@@ -39,6 +39,14 @@ export function runAndThrowOnFail(command: string, args: string[], options?: Spa
   if (result.signal) throw new Error(`${command} signal: ${result.signal}`);
   if (result.status) throw new Error(`${command} exited with code ${result.status}`);
   return result;
+}
+
+export function expect(test: boolean, err: string) {
+  if (!test) throw new Error(err);
+}
+
+export function asArray<T>(v: T | T[]): T[] {
+  return Array.isArray(v) ? v : [v];
 }
 
 // Array.prototype.flat is not yet available
