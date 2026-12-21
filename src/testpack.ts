@@ -572,7 +572,7 @@ export class ImportTransformer
    *  us the trouble of importing some huge JS/TS parser (and also allow
    *  users to support languages other than JS/TS.)
    *  @param matchers  Regular expressions used to locate import/require.
-   *         First capture group must be the filename. Don't use "g" option.
+   *         First capture group must be the filename. The "g" option is optional.
    *  @param opts  opts.regex (combined with defaultRegexes) specifies how
    *         to find import strings, and opts['replace-import'] controls
    *         replacement patterns. Files that appear to be test files
@@ -585,54 +585,42 @@ export class ImportTransformer
    */
   transformImportsCore(lines: string[], matchers: RegExp[], fileName = '')
   {
-    let changed = false, opts = this.opts, pairs = this.getReplacementPairsFor(fileName);
+    var changed = false, pairs = this.getReplacementPairsFor(fileName);
+    var globalMatchers = matchers.map(m => m.global ? m : new RegExp(m.source, m.flags + 'g'));
     for (var l = 0; l < lines.length; l++) {
-      for (var m = 0; m < matchers.length; m++) {
-        let stop = false;
-        for (var i = 0; !stop && i < lines[l].length;) {
-          stop = true;
-          let match = lines[l].slice(i).match(matchers[m]);
-          if (match != null) {
-            let importFn = match[1];
-            if (importFn === undefined)
-              break;
-            // Whether or not it is replaced, continue scanning after this import
-            let iStart = i + match.index! + match[0].lastIndexOf(match[1]);
-            i = iStart + importFn.length;
-            stop = false;
-
-            // Check if a test file is imported (which should be left unchanged)
-            // Ugh: ./test.js does NOT match *test.*, so strip off ./ prefix
-            // TODO: In general I guess we should "adapt" the path to the root folder ... or something
-            let importFn2 = importFn.match(/^.[/\\]/) ? importFn.slice(2) : importFn;
-            if (opts["replace-test-imports"] ||
-              !(opts["test-files"].some(tp => 
-                globmatch(importFn2 + ".js", tp) || globmatch(importFn2, tp)) ||
-                this.isCopiedFile(importFn, fileName)) ||
-              (opts.nontest || []).some(ig => globmatch(importFn, ig)))
-            {
-              // Apply map-source, else replacement patterns
-              var mapped = this.mapSourceImport(importFn, fileName);
-              if (mapped !== undefined)
-                importFn = mapped;
-              else for (var [from, to] of pairs) {
-                if ((importFn = importFn.replace(from, to)) !== match[1])
-                  break;
-              };
-              if (opts.verbose)
-                console.log(`============ replacement on line ${l}: ${match[1]} ==> ${importFn}`);
-              if (importFn !== match[1]) {
-                // A replacement was made. Insert it into the original line
-                lines[l] = lines[l].slice(0, iStart) + importFn + lines[l].slice(iStart + match[1].length);
-                changed = true;
-                i = iStart + importFn.length;
-              }
+      for (var matcher of globalMatchers) {
+        // Without a capture group, the second argument is the offset of the match
+        lines[l] = lines[l].replace(matcher, (match: string, importFn: string | number) => {
+          if (typeof importFn === 'string' && this.isTransformable(importFn, fileName)) {
+            // Apply map-source, else replacement patterns
+            var newFn = this.mapSourceImport(importFn, fileName) ?? replaceWithFirstPair(importFn, pairs);
+            if (this.opts.verbose)
+              console.log(`============ replacement on line ${l}: ${importFn} ==> ${newFn}`);
+            if (newFn !== importFn) {
+              changed = true;
+              var i = match.lastIndexOf(importFn);
+              return match.slice(0, i) + newFn + match.slice(i + importFn.length);
             }
           }
-        }
+          return match;
+        });
       }
     }
     return changed;
+  }
+
+  /** Checks whether to transform `importFn`, imported by `fileName`. Imports of test files (that
+   *  match opts['test-files'] or were copied) are left unchanged unless they match opts.nontest or
+   *  opts['replace-test-imports'] is true. */
+  isTransformable(importFn: string, fileName: string) {
+    var opts = this.opts;
+    // Ugh: ./test.js does NOT match *test.*, so strip off ./ prefix
+    // TODO: In general I guess we should "adapt" the path to the root folder ... or something
+    var importFn2 = importFn.match(/^.[/\\]/) ? importFn.slice(2) : importFn;
+    return opts["replace-test-imports"] ||
+      !(opts["test-files"].some(tp => globmatch(importFn2 + ".js", tp) || globmatch(importFn2, tp)) ||
+        this.isCopiedFile(importFn, fileName)) ||
+      (opts.nontest || []).some(ig => globmatch(importFn, ig));
   }
 
   /** If `importFn`, imported by `fileName`, is relative and lands inside a source folder of
@@ -739,6 +727,16 @@ export function resolveImport(importFn: string, fileName: string): string | unde
 /** Checks whether a relative path (from path.relative) leaves its starting folder */
 function isOutside(relativePath: string) {
   return /^\.\.(\/|$)/.test(relativePath) || path.posix.isAbsolute(relativePath);
+}
+
+/** Applies the first replace-import pair that changes `importFn` */
+function replaceWithFirstPair(importFn: string, pairs: [RegExp,string][]) {
+  for (var [from, to] of pairs) {
+    var result = importFn.replace(from, to);
+    if (result !== importFn)
+      return result;
+  }
+  return importFn;
 }
 
 function removeScriptExt(file: string) {
