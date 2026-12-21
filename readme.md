@@ -232,6 +232,13 @@ Package-preview does have one special virtue: it uses `pnpm` to isolate the pack
 Version history
 ---------------
 
+### v1.2.1 (unreleased) ###
+
+- Bug fix: when the test folder had a package-lock.json (with `--dirty`), testpack ran `npm install`
+  after a successful `npm ci` and skipped it when `npm ci` failed; now it runs `npm install` only
+  when `npm ci` fails
+- Internal refactoring; underscore and fs-extra are no longer dependencies
+
 ### v1.2.0 ###
 
 - Added `--workspaces` to test the packages of an npm workspaces monorepo together

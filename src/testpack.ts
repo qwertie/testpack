@@ -107,7 +107,8 @@ function installTestProject(testFolder: string, pkg: PackageJson, opts: Options,
     if (setupCommand !== "")
       execSync(setupCommand, {cwd, stdio: 'inherit'});
   } else {
-    if (!(fs.existsSync(path.join(cwd, "package-lock.json")) && run("npm", ["ci"], {cwd}).status != 0))
+    // A dirty test folder may keep a package-lock.json from the last run, which `npm ci` uses
+    if (!fs.existsSync(path.join(cwd, "package-lock.json")) || run("npm", ["ci"], {cwd}).status != 0)
       runAndThrowOnFail("npm", ["install"], {cwd});
   }
   for (let pkgName of opts.install || [])
