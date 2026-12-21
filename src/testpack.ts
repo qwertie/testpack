@@ -30,7 +30,7 @@ export function testPack(opts: Options): SpawnSyncReturns<Buffer>
 
   // Since we plan to delete the test folder, let's make sure it's not the
   // current folder or its parent folder.
-  if ((process.cwd() + '/').startsWith(path.resolve(testFolder) + '/')) {
+  if (isFolderOrAncestor(testFolder, process.cwd())) {
     console.log("Whoa there, buddy! Don't you know I start by destroying the test folder?");
     throw new Error("The test folder is set to this folder or its parent!");
   }
@@ -212,4 +212,11 @@ export function copyFileTree(files: string[], fromFolder: string, toFolder: stri
  *  ENOTEMPTY or EBUSY while another process lets go of a file), so it retries. */
 function removeTree(fileOrFolder: string) {
   fs.rmSync(fileOrFolder, {recursive: true, force: true, maxRetries: 10});
+}
+
+/** Checks whether `folder` is `descendant` or one of its ancestors (on Windows, too, where
+ *  paths have backslashes and drive letters) */
+export function isFolderOrAncestor(folder: string, descendant: string) {
+  var relative = path.relative(path.resolve(folder), path.resolve(descendant));
+  return !relative.startsWith('..') && !path.isAbsolute(relative);
 }

@@ -237,6 +237,8 @@ Version history
 - Bug fix: when the test folder had a package-lock.json (with `--dirty`), testpack ran `npm install`
   after a successful `npm ci` and skipped it when `npm ci` failed; now it runs `npm install` only
   when `npm ci` fails
+- Bug fix: on Windows, the check that refuses to use the current folder or one of its parents
+  as the test folder (which testpack empties) did not work, e.g. with `--test-folder=..`
 - Internal refactoring; underscore and fs-extra are no longer dependencies
 
 ### v1.2.0 ###

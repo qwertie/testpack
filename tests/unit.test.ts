@@ -363,3 +363,12 @@ test('ImportTransformer: review findings F1-F4', () => {
     "import\t'external'; const y = import(\t'../node_modules/@x/core/dist/cjs/y.js');",
   ]);
 });
+
+test('isFolderOrAncestor protects the current folder and its ancestors', () => {
+  var cwd = process.cwd();
+  expect(tp.isFolderOrAncestor('.', cwd)).toBe(true);
+  expect(tp.isFolderOrAncestor('..', cwd)).toBe(true);
+  expect(tp.isFolderOrAncestor(path.parse(cwd).root, cwd)).toBe(true);
+  expect(tp.isFolderOrAncestor('../x-testpack', cwd)).toBe(false);
+  expect(tp.isFolderOrAncestor('sub', cwd)).toBe(false);
+});
