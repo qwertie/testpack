@@ -10,7 +10,7 @@
     "strict": true,             // Strict types, eg. prohibits `var x=0; x=null`
     "alwaysStrict": true,       // Enable JavaScript's "use strict" mode
     "esModuleInterop": true,    // CommonJS import behavior similar to Babel/mjs
-    "lib": ["es5", "es6"],
+    "lib": ["es2019"],
     "declaration": true,
     "outDir": "dist",
     "skipLibCheck": true,       // glob/minimatch typings use #private, which errors under ES5

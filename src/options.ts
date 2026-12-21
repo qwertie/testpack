@@ -1,4 +1,3 @@
-import * as _ from 'underscore';
 import { isPrimitive, flatten, expect, asArray } from './misc';
 import { ImportTransformer } from './imports';
 import type { ImportMatcher } from './imports';
@@ -139,17 +138,17 @@ function parseRegex(s: string) {
 
 function refineMapSource(v: any, k: string) {
   if (typeof v === 'string' || Array.isArray(v))
-    v = _.object(toCommaList(v, k).map(pair => splitInTwo(pair, ':')));
-  expect(isObject(v) && _.every(v, to => typeof to === 'string'),
+    v = Object.fromEntries(toCommaList(v, k).map(pair => splitInTwo(pair, ':')));
+  expect(isObject(v) && Object.values(v).every(to => typeof to === 'string'),
     `${k} should be an object such as {"src": "dist/esm"}, or a string such as src:dist/esm`);
   // Imports use slashes, also on Windows
-  return _.object(_.map(v, (to: string, from) => [from, to].map(f => f.replace(/\\/g, '/'))));
+  return Object.fromEntries(Object.entries<string>(v).map(fromTo => fromTo.map(f => f.replace(/\\/g, '/'))));
 }
 
 function refineVariants(v: any, k: string) {
   if (typeof v === 'string')
     v = evalToObject(v);
-  expect(isObject(v) && !_.isEmpty(v), `${k} should be an object that maps names to options`);
+  expect(isObject(v) && Object.keys(v).length > 0, `${k} should be an object that maps names to options`);
   for (var name of Object.keys(v))
     v[name] = refineVariant(name, v[name]);
   return v;
@@ -157,10 +156,11 @@ function refineVariants(v: any, k: string) {
 
 function refineVariant(name: string, variant: any) {
   expect(isObject(variant), `variant ${name} should be an object`);
-  var keys = Object.keys(variant), unsupported = _.difference(keys, variantKeys);
+  var keys = Object.keys(variant), unsupported = keys.filter(k => variantKeys.indexOf(k) < 0);
   expect(unsupported.length === 0, `variant ${name} has option(s) that a variant can't change: ${unsupported}`);
   try {
-    return _.pick(refineOptions(Object.assign({}, variant)), keys);
+    var refined = refineOptions(Object.assign({}, variant));
+    return Object.fromEntries(Object.entries(refined).filter(([k]) => keys.indexOf(k) > -1));
   } catch (e: any) {
     throw new Error(`Error in variant ${name}: ${e.message}`);
   }

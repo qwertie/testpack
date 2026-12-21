@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 import * as fs from 'fs';
-import * as fsextra from 'fs-extra';
 import * as path from 'path';
 import * as process from 'process';
 import * as glob from 'glob';
@@ -88,9 +87,10 @@ function prepareTestFolder(testFolder: string, opts: Options) {
   if (!opts.dirty && fs.existsSync(testFolder)) {
     if (opts.verbose)
       console.log(`============ testpack: deleting contents of ${testFolder}`);
-    fsextra.emptyDirSync(testFolder);
+    for (var file of fs.readdirSync(testFolder))
+      removeTree(path.join(testFolder, file));
   }
-  fsextra.ensureDirSync(testFolder);
+  fs.mkdirSync(testFolder, {recursive: true});
 }
 
 /** Writes package.json in the test folder, then installs the packages that it lists (or runs
@@ -125,7 +125,7 @@ function runVariants(opts: Options, pkgName: string, packages: Workspace[], tgzN
   var result: SpawnSyncReturns<Buffer> | undefined, copied: string[] = [];
   for (var name of Object.keys(variants)) {
     for (var file of copied) // remove the previous variant's test files
-      fsextra.removeSync(path.join(opts["test-folder"]!, file));
+      removeTree(path.join(opts["test-folder"]!, file));
     var start = Date.now();
     var vopts: Options = Object.assign({}, opts, variants[name]);
     vopts.nontest = (vopts.nontest || []).concat(tgzNames);
@@ -165,7 +165,7 @@ function cleanUp(testFolder: string, tgzNames: string[], opts: Options) {
   if (opts.rmdir) {
     console.log(`========== testpack: deleting ${testFolder}`);
     try {
-      fsextra.removeSync(testFolder);
+      removeTree(testFolder);
     } catch (e: any) {
       console.log(`========== ERROR: ${e.message}`);
     }
@@ -202,7 +202,13 @@ export function copyFileTree(files: string[], fromFolder: string, toFolder: stri
 {
   for (var file of files) {
     var toFile = path.join(toFolder, file);
-    fsextra.ensureDirSync(path.dirname(toFile));
+    fs.mkdirSync(path.dirname(toFile), {recursive: true});
     fs.copyFileSync(path.join(fromFolder, file), toFile);
   }
+}
+
+/** Deletes a file or folder, if it exists. On Windows, deleting a folder can fail briefly (e.g.
+ *  ENOTEMPTY or EBUSY while another process lets go of a file), so it retries. */
+function removeTree(fileOrFolder: string) {
+  fs.rmSync(fileOrFolder, {recursive: true, force: true, maxRetries: 10});
 }

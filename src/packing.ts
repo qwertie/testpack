@@ -1,7 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as glob from 'glob';
-import * as _ from 'underscore';
 import { minimatch as globmatch } from 'minimatch';
 import { run, flatten, expect, asArray } from './misc';
 import { Options, editSpecToObject, merge } from './options';
@@ -76,9 +75,7 @@ export function transformPackageJson(pkg: PackageJson, opts: Options, overrides?
   pkg.optionalDependencies = filterToWhitelist(pkg.optionalDependencies, whitelist);
   function filterToWhitelist(deps: any, whitelist: string[]) {
     if (deps)
-      deps = _.pick(deps, (v:any,key:any) => {
-        return whitelist.some(v => globmatch(key, v));
-      });
+      deps = Object.fromEntries(Object.entries(deps).filter(([key]) => whitelist.some(v => globmatch(key, v))));
     return deps;
   }
 
@@ -127,9 +124,9 @@ export function findWorkspaces(root: PackageJson, chosen: true | string[]): Work
   expect(Array.isArray(root.workspaces), `The workspaces option requires a "workspaces" array in package.json`);
   var dirs = flatten(root.workspaces!.map(pattern => glob.sync(pattern + '/package.json', { posix: true })))
     .map(file => path.posix.dirname(file));
-  var all: Workspace[] = _.uniq(dirs).map(dir => ({ dir, pkg: readJson(path.join(dir, 'package.json')) }));
+  var all: Workspace[] = Array.from(new Set(dirs)).map(dir => ({ dir, pkg: readJson(path.join(dir, 'package.json')) }));
   var found = all.filter(ws => chosen === true ? !ws.pkg.private : chosen.indexOf(ws.pkg.name!) > -1);
-  var missing = chosen === true ? [] : _.difference(chosen, found.map(ws => ws.pkg.name!));
+  var missing = chosen === true ? [] : chosen.filter(name => !found.some(ws => ws.pkg.name === name));
   expect(missing.length === 0, `Workspace(s) not found: ${missing}`);
   return found;
 }
