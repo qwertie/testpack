@@ -9,7 +9,7 @@
     "set-ci//": "# jest must run in CI mode to avoid very messy output. `||` separates Windows & Linux shell commands",
     "prepare": "tsc",
     "testpack": "tsc && node dist/index.js --verbose --rmdir",
-    "safePublish": "npm run testpack && npm publish"
+    "safePublish": "npm whoami && npm run testpack && npm publish"
   },
   "repository": {
     "type": "git",

@@ -178,9 +178,13 @@ How to use testpack
 5. To combine steps 4 and 5, use a script like `npm run safePublish` :
 
         "scripts": {
-          "safePublish": "testpack && npm publish",
+          "safePublish": "npm whoami && testpack && npm publish",
           ...
         }
+
+   `npm whoami` stops the script early if you are not logged in to npm. Since December 2025, a
+   login (`npm login`) lasts only a few hours, and with an expired login, `npm publish` fails
+   only after the tests, with a misleading error: `404 Not Found - PUT https://registry.npmjs.org/...`.
 
 **Note:** It's natural to want to put `testpack --prepacked` in your `postpack` script so it runs after `npm pack`, but this doesn't work because `npm pack` calls `postpack` [_before_ it produces the tgz file](https://npm.community/t/postpack-script-runs-before-the-tgz-is-packed/592).
 
