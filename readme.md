@@ -117,6 +117,15 @@ All command-line options are optional.
       You can put these settings in a "testpack" section of package.json.
 -!, --nontest pattern
       Ignores the specified files (glob pattern) when searching for tests.
+--notify
+      Shows a desktop notification, and rings the terminal's bell, when
+      testpack finishes, whether the tests passed or failed. (On Linux,
+      this requires the `notify-send` command.)
+--pause
+      After the tests pass, waits for you to press Enter. This way, a
+      command that follows testpack and needs your attention, such as
+      `npm publish`, doesn't start until you are there. Has no effect if
+      the tests fail or if the input is not a terminal (e.g. in CI).
 -v, --verbose
       Emits more text describing what testpack is doing.
 --workspaces, --workspaces=name1,name2
@@ -178,13 +187,17 @@ How to use testpack
 5. To combine steps 4 and 5, use a script like `npm run safePublish` :
 
         "scripts": {
-          "safePublish": "npm whoami && testpack && npm publish",
+          "safePublish": "npm whoami && testpack --notify --pause && npm publish",
           ...
         }
 
    `npm whoami` stops the script early if you are not logged in to npm. Since December 2025, a
    login (`npm login`) lasts only a few hours, and with an expired login, `npm publish` fails
    only after the tests, with a misleading error: `404 Not Found - PUT https://registry.npmjs.org/...`.
+
+   `npm publish` may ask you to approve the publish in a browser, and that request expires if you
+   don't notice it. So `--notify` shows a desktop notification when the tests are done, and `--pause`
+   waits for you to press Enter before `npm publish` starts.
 
 **Note:** It's natural to want to put `testpack --prepacked` in your `postpack` script so it runs after `npm pack`, but this doesn't work because `npm pack` calls `postpack` [_before_ it produces the tgz file](https://npm.community/t/postpack-script-runs-before-the-tgz-is-packed/592).
 
@@ -231,6 +244,12 @@ Package-preview does have one special virtue: it uses `pnpm` to isolate the pack
 
 Version history
 ---------------
+
+### v1.3.0 ###
+
+- Added `--notify` to show a desktop notification when testpack finishes, and `--pause` to wait for
+  the Enter key after the tests pass, e.g. so that `npm publish` doesn't ask for your approval (a
+  request that expires) while you're away
 
 ### v1.2.1 ###
 

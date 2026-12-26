@@ -92,6 +92,15 @@ if (args.help) {
         You can put these settings in a "testpack" section of package.json.
   -!, --nontest pattern
         Ignores the specified files (glob pattern) when searching for tests.
+  --notify
+        Shows a desktop notification, and rings the terminal's bell, when
+        testpack finishes, whether the tests passed or failed. (On Linux,
+        this requires the \`notify-send\` command.)
+  --pause
+        After the tests pass, waits for you to press Enter. This way, a
+        command that follows testpack and needs your attention, such as
+        \`npm publish\`, doesn't start until you are there. Has no effect if
+        the tests fail or if the input is not a terminal (e.g. in CI).
   -v, --verbose
         Emits more text describing what testpack is doing.
   --workspaces, --workspaces=name1,name2

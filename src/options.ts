@@ -20,6 +20,8 @@ export interface Options {
   "setup-command"?: string;  // A command to run instead of "npm install".
   "noinstall"?: boolean;
   "test-script"?: string;
+  "notify"?: boolean; // Show a desktop notification when testpack finishes?
+  "pause"?: boolean; // Wait for the Enter key after the tests pass?
   "verbose"?: boolean;
   "delete-on-fail"?: boolean; // Delete tgz and test folder when npm test fails?
   "prepacked"?: string|boolean;
@@ -45,6 +47,8 @@ const optionTable: {[option: string]: [refine: (value: any, option: string) => a
   "setup-command": [checkType('string')],
   "test-script": [checkType('string'), true],
   "delete-on-fail": [checkType('boolean')],
+  "notify": [checkType('boolean')],
+  "pause": [checkType('boolean')],
   "prepacked": [checkType('boolean', 'string')],
   "workspaces": [(v, k) => typeof v === 'boolean' ? v : toCommaList(v, k)],
   "map-source": [refineMapSource, true],

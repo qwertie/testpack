@@ -3,6 +3,7 @@
 //           in ts-node, although it worked properly when compiled with tsc.
 import * as fs from 'fs';
 import * as path from 'path';
+import {isatty} from 'tty';
 import {spawnSync, SpawnSyncOptions, SpawnSyncReturns} from 'child_process';
 
 export function escapeRegExp(str: string) { // From Mozilla
@@ -36,9 +37,27 @@ export function run(command: string, args: string[], options?: SpawnSyncOptions)
 export function runAndThrowOnFail(command: string, args: string[], options?: SpawnSyncOptions): SpawnSyncReturns<Buffer>
 {
   var result = run(command, args, options);
+  if (result.error) throw result.error; // e.g. the command could not be started
   if (result.signal) throw new Error(`${command} signal: ${result.signal}`);
   if (result.status) throw new Error(`${command} exited with code ${result.status}`);
   return result;
+}
+
+/** Checks whether the input is a terminal, where someone could press Enter. (It avoids
+ *  process.stdin because using that can change how child processes read the terminal.) */
+export function canPause() {
+  return isatty(0);
+}
+
+/** Waits for the user to press Enter. Throws if Ctrl+C or the end of the input (Ctrl+D) interrupts it. */
+export function pause() {
+  console.log("========== testpack: press Enter to continue");
+  // Node.js can't reliably read a terminal synchronously, so a child process reads it. It ignores
+  // what was typed before the pause (e.g. during the tests), which arrives as soon as it starts.
+  var script = `var start = Date.now();
+    process.stdin.on('data', d => Date.now() - start > 200 && String(d).includes('\\n') && process.exit(0));
+    process.stdin.on('end', () => process.exit(1));`;
+  runAndThrowOnFail(process.execPath, ["-e", script], {shell: false});
 }
 
 export function expect(test: boolean, err: string) {

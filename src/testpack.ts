@@ -3,16 +3,18 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as process from 'process';
 import * as glob from 'glob';
-import {run, runAndThrowOnFail, expect} from './misc';
+import {run, runAndThrowOnFail, expect, canPause, pause} from './misc';
 import { SpawnSyncReturns, execSync } from 'child_process';
 import { Options, combineOptions } from './options';
 import { PackageJson, Workspace, readPackageJson, getNameWithoutSlash, findWorkspaces, runNpmPack,
   transformPackageJson, getOverrides } from './packing';
 import { ImportTransformer } from './imports';
+import { notify } from './notify';
 
 export * from './options';
 export * from './packing';
 export * from './imports';
+export * from './notify';
 
 /**
  * Implements the testpack command-line tool.
@@ -20,11 +22,30 @@ export * from './imports';
  */
 export function testPack(opts: Options): SpawnSyncReturns<Buffer>
 {
-  // Uses chdir to parent directory if necessary to find package.json
-  var pkg = readPackageJson(opts['packagejson-file']);
-  opts = combineOptions(pkg, opts);
-  if (opts.verbose)
-    console.log(`============ testpack options: ${JSON.stringify(opts,null,2)}`);
+  var pkg: PackageJson = {}, passed = false;
+  try {
+    // Uses chdir to parent directory if necessary to find package.json
+    pkg = readPackageJson(opts['packagejson-file']);
+    opts = combineOptions(pkg, opts);
+    if (opts.verbose)
+      console.log(`============ testpack options: ${JSON.stringify(opts,null,2)}`);
+    var result = testPackCore(pkg, opts);
+    passed = result.status === 0;
+    return result;
+  } finally {
+    var willPause = passed && opts.pause && canPause();
+    if (opts.notify)
+      notify(`testpack ${passed ? 'passed' : 'FAILED'}`,
+        `${pkg.name || 'The package'} ${passed ? 'is ready to publish' : 'is not ready to publish'}` +
+        (willPause ? '. Press Enter in the terminal to continue.' : ''));
+    if (willPause)
+      pause();
+  }
+}
+
+/** Does the work of testPack, given the options combined with those in package.json */
+function testPackCore(pkg: PackageJson, opts: Options): SpawnSyncReturns<Buffer>
+{
   var pkgName = getNameWithoutSlash(pkg);
   var testFolder = opts["test-folder"] || path.join('..', pkgName + '-testpack');
 

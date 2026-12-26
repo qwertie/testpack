@@ -238,7 +238,7 @@ test('getTestFiles', () => {
     nontest: [ "dist/*", "*.tgz" ], 
     "test-folder": "-" }, '.');
   expect(tf.sort()).toEqual([
-    'tests/integration.test.ts', 'tests/unit.test.ts', 'tsconfig.json'
+    'tests/integration.test.ts', 'tests/notify.test.ts', 'tests/unit.test.ts', 'tsconfig.json'
   ]);
 });
 
